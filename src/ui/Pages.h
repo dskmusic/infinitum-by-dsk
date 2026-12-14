@@ -114,6 +114,8 @@ private:
     juce::Label seedLabel;
     juce::TextButton dice { L ("Nueva semilla", "New seed") }, seedPrev { "<" }, seedNext { ">" };
     Box harmony, macros, session;
+    juce::Label* liveLabel = nullptr;   // detected chord name in the Harmony box
+    juce::String lastLiveText;
     int lastSeed = -1;
 };
 
@@ -260,7 +262,7 @@ public:
     void resized() override;
     void paint (juce::Graphics&) override;
 private:
-    juce::ComboBox scaleBox, animBox, langBox;
+    juce::ComboBox scaleBox, animBox, langBox, chordNameBox;
     juce::ToggleButton gpuToggle { L ("Paisajes en alta calidad (tarjeta gráfica)", "High-quality landscapes (graphics card)") };
     juce::ToggleButton multiToggle { L ("Una salida por capa (Drone, Pad, Texture, Shimmer, Wind, Bells, Bass, Melody): actívalas en tu DAW", "One output per layer (Drone, Pad, Texture, Shimmer, Wind, Bells, Bass, Melody): enable them in your DAW") };
     juce::ToggleButton fpsToggle { L ("Mostrar FPS en el paisaje", "Show FPS on the landscape") };

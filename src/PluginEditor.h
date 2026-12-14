@@ -5,6 +5,30 @@
 
 namespace gx::ui { class GeneratorPage; }
 
+// On-screen keyboard with optional sticky keys: a clicked key stays held (so chords can be built
+// with the mouse, one key at a time) until it is clicked again. Independent of Chord Mode.
+class StickyKeyboard : public juce::MidiKeyboardComponent
+{
+public:
+    StickyKeyboard (juce::MidiKeyboardState& s, Orientation o) : juce::MidiKeyboardComponent (s, o), kbdState (s) {}
+    bool sticky = false;
+    void setSticky (bool on) { sticky = on; if (! on) releaseLatched(); }
+    void releaseLatched()
+    {
+        for (int n = 0; n < 128; ++n)
+            if (latched[(size_t) n]) { latched[(size_t) n] = false; if (kbdState.isNoteOn (getMidiChannel(), n)) kbdState.noteOff (getMidiChannel(), n, 0.0f); }
+    }
+    void mouseUpOnKey (int note, const juce::MouseEvent&) override   // base class has just sent the noteOff
+    {
+        if (! sticky || note < 0 || note > 127) return;
+        if (latched[(size_t) note]) latched[(size_t) note] = false;  // second click: release stands
+        else { latched[(size_t) note] = true; kbdState.noteOn (getMidiChannel(), note, 0.8f); }
+    }
+private:
+    juce::MidiKeyboardState& kbdState;
+    std::array<bool, 128> latched {};
+};
+
 // Library shared by every plugin instance in the process (one index.json writer).
 struct LibraryHolder
 {
@@ -62,7 +86,7 @@ private:
     std::unique_ptr<gx::ui::SettingsPage> settingsPage;
     std::unique_ptr<gx::ui::AboutOverlay> about;
     std::unique_ptr<gx::ui::FullscreenView> fullscreenView;
-    juce::MidiKeyboardComponent keyboard;
+    StickyKeyboard keyboard;
     juce::Label toastLabel;
     std::unique_ptr<juce::TooltipWindow> tooltips;
     std::vector<gx::ui::Page*> pages;

@@ -569,6 +569,14 @@ SettingsPage::SettingsPage (Context& c, std::function<void (float)> setScale, st
         ctx.settings.setLanguageSetting (i == 1 ? "en" : i == 2 ? "es" : "auto");
         if (ctx.languageChanged) ctx.languageChanged();
     };
+    chordNameBox.addItemList ({ "C, D, E...  (Am7, Cmaj7)", "Do, Re, Mi...  (La menor 7, Do mayor 7)" }, 1);
+    chordNameBox.setSelectedItemIndex (ctx.settings.chordNameStyle(), juce::dontSendNotification);
+    chordNameBox.setTooltip (L ("Cómo se muestra el nombre del acorde detectado en Modo Acorde. Por defecto: C, D, E", "How the recognised chord name is shown in Chord Mode. Default: C, D, E"));
+    chordNameBox.onChange = [this]
+    {
+        ctx.settings.setChordNameStyle (chordNameBox.getSelectedItemIndex());
+        chordNameStyle() = chordNameBox.getSelectedItemIndex();
+    };
     aiMsgs.setToggleState (ctx.settings.aiMessages(), juce::dontSendNotification);
     aiMsgs.onClick = [this] { ctx.settings.setAiMessages (aiMsgs.getToggleState()); };
     gpuToggle.setToggleState (ctx.settings.gpu() && gpuStatus().load() >= 0, juce::dontSendNotification);
@@ -597,8 +605,9 @@ SettingsPage::SettingsPage (Context& c, std::function<void (float)> setScale, st
     starAmount.onValueChange = [this] { noteStarIntensity() = (float) starAmount.getValue(); ctx.settings.setNoteStars ((float) starAmount.getValue()); };
     openFolder.onClick = [] { Library::defaultRoot().startAsProcess(); };
     clearLearn.onClick = [this] { ctx.proc.clearMidiLearn(); if (ctx.toast) ctx.toast (L ("Asignaciones MIDI Learn borradas", "MIDI Learn assignments cleared")); };
+    aboutBtn.setButtonText (L ("Acerca de Infinitum v", "About Infinitum v") + INFINITUM_VERSION);
     aboutBtn.onClick = std::move (showAbout);
-    for (auto* comp : std::initializer_list<juce::Component*> { &scaleBox, &animBox, &langBox, &gpuToggle, &multiToggle, &fpsToggle, &aiMsgs, &preview, &historyLimit, &starAmount, &openFolder, &clearLearn, &aboutBtn })
+    for (auto* comp : std::initializer_list<juce::Component*> { &scaleBox, &animBox, &langBox, &chordNameBox, &gpuToggle, &multiToggle, &fpsToggle, &aiMsgs, &preview, &historyLimit, &starAmount, &openFolder, &clearLearn, &aboutBtn })
         addAndMakeVisible (comp);
 }
 
@@ -608,7 +617,7 @@ void SettingsPage::paint (juce::Graphics& g)
     drawPanel (g, r);
     g.setColour (col::text);
     g.setFont (font (13.0f, true));
-    const juce::String labels[] { L ("Tamaño de la interfaz", "Interface size"), L ("Animaciones", "Animations"), "Idioma / Language", "", "", "", "", "", L ("Límite del historial del generador", "Generator history limit"), L ("Estrellas de las notas", "Note stars") };
+    const juce::String labels[] { L ("Tamaño de la interfaz", "Interface size"), L ("Animaciones", "Animations"), "Idioma / Language", L ("Nombre de los acordes", "Chord names"), "", "", "", "", "", L ("Límite del historial del generador", "Generator history limit"), L ("Estrellas de las notas", "Note stars") };
     auto rows = getLocalBounds().reduced (28, 28).removeFromLeft (640);
     for (auto& l : labels) { g.drawText (l, rows.removeFromTop (40), juce::Justification::centredLeft); }
     rows.removeFromTop (150);
@@ -617,6 +626,9 @@ void SettingsPage::paint (juce::Graphics& g)
     g.drawFittedText (L ("Consejo: clic derecho en cualquier mando para asignarlo a tu controlador (MIDI Learn). En el Standalone, barra espaciadora: Play / Stop.",
                          "Tip: right-click any knob to map it to your controller (MIDI Learn). In the Standalone, space bar: Play / Stop."),
                       rows.removeFromTop (40), juce::Justification::topLeft, 2);
+    g.setFont (font (11.5f, true));
+    g.setColour (col::textDim);
+    g.drawText ("Infinitum by DSK - version " INFINITUM_VERSION, r.reduced (14, 6).removeFromBottom (34), juce::Justification::bottomRight);
 }
 
 void SettingsPage::resized()
@@ -626,6 +638,7 @@ void SettingsPage::resized()
     scaleBox.setBounds (row().withWidth (160));
     animBox.setBounds (row().withWidth (220));
     langBox.setBounds (row().withWidth (260));
+    chordNameBox.setBounds (row().withWidth (300));
     gpuToggle.setBounds (rows.removeFromTop (40).reduced (0, 8));
     multiToggle.setBounds (rows.removeFromTop (40).reduced (0, 8));
     fpsToggle.setBounds (rows.removeFromTop (40).reduced (0, 8));

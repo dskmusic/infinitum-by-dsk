@@ -18,6 +18,7 @@ struct Frame
     std::array<float, kNumLayers> presence {}, layerEnergy {};
     std::array<int, kChordVoices> chord {};
     int rootPc = 9, degree = 0, bellCount = 0, lastBellNote = 72, seed = 1;
+    bool liveChord = false; int liveRoot = -1, liveBass = -1, liveQuality = 0, liveScale = 1;  // recognised played chord
     float runGain = 0, evoTime = 0, musTime = 0, elapsed = 0, lastBellPan = 0, light = 0.5f, space = 0.5f, harmony = 0.5f;
     int scale = 1, timerMin = 0, scene = 0;
     float evolution = 0.5f, density = 0.5f;
@@ -155,6 +156,9 @@ private:
 };
 
 juce::String chordName (int rootPc, int scale, int degree, float harmony); // "Am7", "Fmaj9"...
+juce::String liveChordName (int rootPc, int bassPc, int quality);           // recognised chord, in the chosen naming style
+// Chord naming style (Settings): 0 = C, D, E... ("Am7"), 1 = Do, Re, Mi... ("La menor 7")
+inline int& chordNameStyle() { static int v = 0; return v; }
 // Visual intensity of the stars that appear with the notes (Settings, 0..1)
 inline float& noteStarIntensity() { static float v = 0.3f; return v; }
 inline bool& showFps() { static bool v = false; return v; }

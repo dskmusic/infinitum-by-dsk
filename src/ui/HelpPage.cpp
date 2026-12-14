@@ -29,9 +29,13 @@ const Item items[] {
       "Press \"New seed\" to discover another path." },
     { "4. Armonía", "4. Harmony",
       "Elige tonalidad y escala. ARMONÍA va de quintas abiertas a acordes de 7ª y 9ª; ACORDES decide cada cuánto cambian. "
-      "Con SINCRO TEMPO los acordes cambian cada 1-16 compases de tu DAW. Con el teclado MIDI puedes cambiar la tonalidad o tocar notas encima.",
+      "Con SINCRO TEMPO los acordes cambian cada 1-16 compases de tu DAW. Con el teclado MIDI puedes cambiar la tonalidad o tocar notas encima. "
+      "Con MODO ACORDE lo que tocas manda: mantén 3 o más notas que formen un acorde conocido (La menor, Sol mayor, Sol 7…) y el paisaje lo reproduce y se queda en él hasta el siguiente; el nombre se ve arriba a la izquierda y en el panel, y en Ajustes eliges si va en C-D-E o en Do-Re-Mi. "
+      "Con TECLAS FIJAS (panel Sesión) las teclas del teclado en pantalla se quedan pulsadas hasta volver a pulsarlas, para armar acordes con el ratón.",
       "Pick a key and a scale. HARMONY goes from open fifths to 7th and 9th chords; CHORDS sets how often they change. "
-      "With TEMPO SYNC the chords change every 1-16 bars of your DAW. With a MIDI keyboard you can set the key or play notes on top." },
+      "With TEMPO SYNC the chords change every 1-16 bars of your DAW. With a MIDI keyboard you can set the key or play notes on top. "
+      "With CHORD MODE what you play leads: hold 3+ notes forming a known chord (A minor, G major, G7…) and the landscape plays it and stays there until the next one; its name shows at top left and in the panel, and in Settings you choose C-D-E or Do-Re-Mi naming. "
+      "With STICKY KEYS (Session panel) on-screen keys stay held until pressed again, so you can build chords with the mouse." },
     { "5. Página Sonido", "5. Sound page",
       "Cada capa tiene NIVEL, PRESENCIA (cuánto tiempo está presente: 100 % = siempre), TONO y CARÁCTER. "
       "Abajo tienes la mezcla (calidez, anchura, cortes, delay), el generador de RUIDO (rosa, marrón, blanco, océano o vinilo) y los FUNDIDOS de Play y Stop.",

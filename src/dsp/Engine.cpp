@@ -98,6 +98,8 @@ void Engine::reset (uint32_t s)
     }
     presence.fill (0); gainNow.fill (0); gainInc.fill (0); toneEff.fill (0.5f); energyAcc.fill (0);
     keyOverride = -1; curDegree = -1; curRoot = -1; chordSlot = -1; bellSlot = -1;
+    heldNotes.fill (false); liveOn = false; liveRoot = -1; liveBass = -1; liveKeyHash = -1; curLiveHash = -1; liveToneCount = 0;
+    tele.liveActive.store (false); tele.liveRootPc.store (-1); tele.liveBassPc.store (-1);
     degKey = -1; degSlot = 0; degValue = 0;
     // drone
     mut = MutOsc();
@@ -245,28 +247,40 @@ void Engine::updateChord (bool force)
         const double period = 6.0 * std::pow (8.0, 1.0 - (double) pv (P::chordRate));
         slot = (int64_t) std::floor (musT / period);
     }
-    rootPc = keyOverride >= 0 ? keyOverride : (int) pv (P::key);
-    const int scaleNow = (int) pv (P::scale), octNow = (int) pv (P::octave);
+    // Live Chord mode: a recognised played chord overrides key, scale and the automatic progression.
+    const bool live = pv (P::liveChords) > 0.5f && liveOn;
+    rootPc = live ? liveRoot : (keyOverride >= 0 ? keyOverride : (int) pv (P::key));
+    const int scaleNow = live ? liveScaleV : (int) pv (P::scale), octNow = (int) pv (P::octave);
     const float harmNow = pv (P::harmony);
-    if (! force && slot == chordSlot && rootPc == curRoot && scaleNow == curScale && octNow == curOct && harmNow == curHarm) return;
-    if (! force && slot != chordSlot) swellT = 0; // new chord: the analog pad blooms
-    chordSlot = slot;
+    const int64_t slotEff = live ? 0 : slot;                 // while live, the player's hand is the clock
+    const int liveHashNow = live ? liveKeyHash : -1;
+    if (! force && slotEff == chordSlot && rootPc == curRoot && scaleNow == curScale && octNow == curOct && harmNow == curHarm && liveHashNow == curLiveHash) return;
+    if (! force && (slotEff != chordSlot || liveHashNow != curLiveHash)) swellT = 0; // new chord: the analog pad blooms
+    chordSlot = slotEff; curLiveHash = liveHashNow;
     curRoot = rootPc; curScale = scaleNow; curOct = octNow; curHarm = harmNow;
-    const auto& s = scaleSteps ((int) pv (P::scale));
+    const auto& s = scaleSteps (scaleNow);
     const float harmony = pv (P::harmony);
-    const int d = chordDegreeFor (slot);
-    curDegree = d;
+    int d = 0;
     int tones[5];
     int k = 0;
-    if (harmony < 0.25f) { tones[k++] = degreeSemis (s, d); tones[k++] = degreeSemis (s, d) + 7; }  // open fifths
+    if (live)
+    {
+        for (int i = 0; i < liveToneCount; ++i) tones[k++] = liveTones[(size_t) i];   // exactly what was played
+    }
     else
     {
-        tones[k++] = degreeSemis (s, d);
-        tones[k++] = degreeSemis (s, d + 2);
-        tones[k++] = degreeSemis (s, d + 4);
-        if (harmony > 0.45f) tones[k++] = degreeSemis (s, d + 6);
-        if (harmony > 0.80f) tones[k++] = degreeSemis (s, d + 8);
+        d = chordDegreeFor (slot);
+        if (harmony < 0.25f) { tones[k++] = degreeSemis (s, d); tones[k++] = degreeSemis (s, d) + 7; }  // open fifths
+        else
+        {
+            tones[k++] = degreeSemis (s, d);
+            tones[k++] = degreeSemis (s, d + 2);
+            tones[k++] = degreeSemis (s, d + 4);
+            if (harmony > 0.45f) tones[k++] = degreeSemis (s, d + 6);
+            if (harmony > 0.80f) tones[k++] = degreeSemis (s, d + 8);
+        }
     }
+    curDegree = d;
     const int base = 12 * ((int) pv (P::octave) + 2) + rootPc;
     const bool lead = ! force && chordNotes[0] > 0;
     if (! lead)
@@ -314,7 +328,8 @@ void Engine::updateChord (bool force)
     for (int i = 0; i < kChordVoices; ++i) pad[(size_t) i].target = (float) chordNotes[(size_t) i];
     {
         const int low = 12 * ((int) pv (P::octave) + 1) + rootPc;
-        int bn = low + degreeSemis (s, d);
+        const int bassInterval = live ? (liveBass - liveRoot + 36) % 12 : degreeSemis (s, d);   // slash bass note
+        int bn = low + bassInterval;
         while (bn > low + 7) bn -= 12;
         while (bn < low - 5) bn += 12;
         bassTarget = (float) bn;
@@ -323,6 +338,11 @@ void Engine::updateChord (bool force)
     if (force) for (int i = 0; i < kChordVoices; ++i) pad[(size_t) i].note = pad[(size_t) i].target;
     tele.rootPc.store (rootPc);
     tele.chordDegree.store (d);
+    tele.liveActive.store (live);
+    tele.liveRootPc.store (live ? liveRoot : -1);
+    tele.liveBassPc.store (live ? liveBass : -1);
+    tele.liveQuality.store (liveQualityV);
+    tele.liveScale.store (scaleNow);
     for (int i = 0; i < kChordVoices; ++i) tele.chordNotes[(size_t) i].store (chordNotes[(size_t) i]);
 }
 
@@ -365,7 +385,7 @@ void Engine::rebuildMutation (float f0, float morph, float chaos, float rate, fl
 // A bell event is a short phrase: 1-4 notes walking the scale from a chord tone (motif-like, never random noise).
 void Engine::triggerBell (int64_t slot)
 {
-    const auto& s = scaleSteps ((int) pv (P::scale));
+    const auto& s = scaleSteps (effScale());
     const uint32_t h = (uint32_t) slot;
     const int base = 12 * ((int) pv (P::octave) + 4) + rootPc;
     int deg = curDegree + 2 * (int) (hashUni (seed, h * 5 + 1) * 3.0f);           // a chord tone
@@ -434,7 +454,7 @@ void Engine::melodyTick()
         t += pats[pat][k];
     }
     if (idx < 0) return;
-    const auto& s = scaleSteps ((int) pv (P::scale));
+    const auto& s = scaleSteps (effScale());
     const int m = (int) s.size();
     const int cd = juce::jmax (0, curDegree);
     static const int steps[8] { -2, -1, -1, 1, 1, 2, 0, -1 };
@@ -537,14 +557,97 @@ void Engine::spawnGrain()
     g->on = true;
 }
 
+// Matches the held pitch-classes against known chord templates. The lowest held note breaks ties
+// (Am7 vs C6, symmetric dim7/aug) and becomes the slash-bass note. Recognised chords latch: letting
+// go keeps the last chord sounding, like an arranger keyboard, until the next recognised chord.
+bool Engine::recogniseHeldChords()
+{
+    bool pc[12] {};
+    int distinct = 0, lowest = -1;
+    for (int n = 0; n < 128; ++n)
+        if (heldNotes[(size_t) n])
+        {
+            if (lowest < 0) lowest = n;
+            if (! pc[n % 12]) { pc[n % 12] = true; ++distinct; }
+        }
+    if (distinct < 3 || lowest < 0) return false;
+    struct Tmpl { int quality; int tones[5]; int count; };
+    static const Tmpl tmpls[] {
+        { lqMaj,      { 0, 4, 7, 0, 0 }, 3 }, { lqMin,     { 0, 3, 7, 0, 0 }, 3 },
+        { lqSus4,     { 0, 5, 7, 0, 0 }, 3 }, { lqSus2,    { 0, 2, 7, 0, 0 }, 3 },
+        { lqDim,      { 0, 3, 6, 0, 0 }, 3 }, { lqAug,     { 0, 4, 8, 0, 0 }, 3 },
+        { lqMaj7,     { 0, 4, 7, 11, 0 }, 4 }, { lqMin7,   { 0, 3, 7, 10, 0 }, 4 },
+        { lqDom7,     { 0, 4, 7, 10, 0 }, 4 }, { lqMin7b5, { 0, 3, 6, 10, 0 }, 4 },
+        { lqDim7,     { 0, 3, 6, 9, 0 }, 4 }, { lqMaj6,    { 0, 4, 7, 9, 0 }, 4 },
+        { lqMin6,     { 0, 3, 7, 9, 0 }, 4 }, { lqAdd9,    { 0, 2, 4, 7, 0 }, 4 },
+        { lqMinAdd9,  { 0, 2, 3, 7, 0 }, 4 }, { lqMaj9,    { 0, 2, 4, 7, 11 }, 5 },
+        { lqDom9,     { 0, 2, 4, 7, 10 }, 5 }, { lqMin9,   { 0, 2, 3, 7, 10 }, 5 },
+    };
+    int bestScore = -1000000, bestRoot = -1;
+    const Tmpl* best = nullptr;
+    bool bestRel[12] {};
+    for (int root = 0; root < 12; ++root)
+    {
+        if (! pc[root]) continue;
+        bool rel[12] {};
+        for (int p = 0; p < 12; ++p) if (pc[p]) rel[(p - root + 12) % 12] = true;
+        for (const auto& t : tmpls)
+        {
+            bool has[12] {};
+            for (int i = 0; i < t.count; ++i) has[t.tones[i]] = true;
+            const int defining = t.quality == lqSus4 ? 5 : t.quality == lqSus2 ? 2 : (has[4] ? 4 : 3);
+            if (! rel[defining]) continue;                 // quality is undecidable without its defining tone
+            int missing = 0, extra = 0;
+            for (int i = 0; i < t.count; ++i) if (! rel[t.tones[i]]) ++missing;
+            for (int r = 0; r < 12; ++r) if (rel[r] && ! has[r]) ++extra;
+            int score = 100 - missing * 14 - extra * 9;
+            if (root == lowest % 12) score += 25;          // the bass note is the best root guess
+            if (score > bestScore) { bestScore = score; bestRoot = root; best = &t; std::memcpy (bestRel, rel, sizeof rel); }
+        }
+    }
+    if (best == nullptr || bestScore < 35) return false;
+    int tonesArr[5]; int tc = 0;
+    auto addTone = [&] (int iv)
+    {
+        if (tc >= 5 || ! bestRel[iv]) return;
+        for (int i = 0; i < tc; ++i) if (tonesArr[i] == iv) return;
+        tonesArr[tc++] = iv;
+    };
+    for (int i = 0; i < best->count; ++i) addTone (best->tones[i]);       // template tones the player actually held
+    for (int r = 0; r < 12; ++r) addTone (r);                              // plus any extra colours held, up to 5 voices
+    for (int i = 0; i < tc; ++i) for (int j = i + 1; j < tc; ++j) if (tonesArr[j] < tonesArr[i]) std::swap (tonesArr[i], tonesArr[j]);
+    liveOn = true;
+    liveRoot = bestRoot; liveBass = lowest % 12; liveQualityV = best->quality;
+    liveScaleV = liveQualityScale (best->quality); liveToneCount = tc;
+    for (int i = 0; i < tc; ++i) liveTones[(size_t) i] = tonesArr[i];
+    int mask = 0;
+    for (int i = 0; i < tc; ++i) mask |= 1 << tonesArr[i];
+    liveKeyHash = ((bestRoot * 32 + best->quality) * 32 + liveBass) * 4096 + mask;
+    return true;
+}
+
+int Engine::effScale() const
+{
+    return (pv (P::liveChords) > 0.5f && liveOn) ? liveScaleV : (int) pv (P::scale);
+}
+
 void Engine::handleMidi (const juce::MidiMessage& m)
 {
     const int mode = (int) pv (P::midiMode);
-    if (mode == mmOff) return;
+    const bool live = pv (P::liveChords) > 0.5f;
     if (m.isNoteOn())
     {
         const int note = m.getNoteNumber();
-        if (mode == mmKey || mode == mmKeyPlay) keyOverride = note % 12;
+        if (live)
+        {
+            heldNotes[(size_t) note] = true;
+            if (recogniseHeldChords())
+                for (int i = kChordVoices; i < kPadVoices; ++i)   // the chord triggers the pad: don't double the raw notes
+                    if (pad[(size_t) i].midiNote >= 0 && heldNotes[(size_t) pad[(size_t) i].midiNote])
+                    { pad[(size_t) i].midiNote = -1; pad[(size_t) i].gainTarget = 0; }
+        }
+        if (mode == mmOff) return;
+        if (! live && (mode == mmKey || mode == mmKeyPlay)) keyOverride = note % 12;
         if (mode == mmPlay || mode == mmKeyPlay)
         {
             PadVoice* v = nullptr;
@@ -560,11 +663,16 @@ void Engine::handleMidi (const juce::MidiMessage& m)
     }
     else if (m.isNoteOff())
     {
+        if (live)
+            heldNotes[(size_t) m.getNoteNumber()] = false;   // recognition only on noteOn: releasing morphs through other chords
+        if (mode == mmOff) return;
         for (int i = kChordVoices; i < kPadVoices; ++i)
             if (pad[(size_t) i].midiNote == m.getNoteNumber()) { pad[(size_t) i].midiNote = -1; pad[(size_t) i].gainTarget = 0; }
     }
     else if (m.isAllNotesOff() || m.isAllSoundOff())
     {
+        if (live) heldNotes.fill (false);   // hands off: the latched chord keeps sounding
+        if (mode == mmOff) return;
         for (int i = kChordVoices; i < kPadVoices; ++i) { pad[(size_t) i].midiNote = -1; pad[(size_t) i].gainTarget = 0; }
     }
 }
@@ -595,6 +703,15 @@ void Engine::control()
         if (q.tick >= 0 && q.tick <= ctrlTick) { if (running) playBell (q.note, q.vel, q.pan); q.tick = -1; }
     a4 = (int) pv (P::tuning) == 1 ? 432.0f : 440.0f;
     lightMul = std::pow (2.0f, (effLight - 0.5f) * 3.0f);
+    {   // Live Chord toggle edges: start listening from scratch; off = hand harmony back to the panel
+        const bool liveParam = pv (P::liveChords) > 0.5f;
+        if (liveParam != liveParamWas)
+        {
+            liveParamWas = liveParam;
+            heldNotes.fill (false);
+            if (! liveParam) { liveOn = false; liveRoot = -1; keyOverride = -1; tele.liveActive.store (false); tele.liveRootPc.store (-1); }
+        }
+    }
     updateChord (curDegree < 0);
 
     // ---- layer presence (smooth gates over slow incommensurate noise) and evolving tone

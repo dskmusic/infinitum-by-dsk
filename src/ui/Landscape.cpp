@@ -38,6 +38,10 @@ void FrameSource::update (Frame& f, double dt)
     }
     for (int i = 0; i < kChordVoices; ++i) f.chord[(size_t) i] = t.chordNotes[(size_t) i].load();
     f.rootPc = t.rootPc.load(); f.degree = t.chordDegree.load(); f.bellCount = t.bellCount.load();
+    f.liveChord = t.liveActive.load() && proc.getParam (P::liveChords) > 0.5f;
+    f.liveRoot = t.liveRootPc.load(); f.liveBass = t.liveBassPc.load();
+    f.liveQuality = t.liveQuality.load(); f.liveScale = t.liveScale.load();
+    if (f.liveChord) f.scale = f.liveScale;
     f.lastBellNote = t.lastBellNote.load(); f.lastBellPan = t.lastBellPan.load();
     f.runGain = t.runGain.load(); f.evoTime = t.evoTime.load(); f.musTime = t.musTime.load(); f.elapsed = t.sessionElapsed.load();
     f.running = t.running.load();
@@ -79,6 +83,25 @@ juce::String chordName (int rootPc, int scale, int degree, float harmony)
         else q += nine ? "9" : "7";
     }
     return root + q;
+}
+
+// Recognised live chord in the naming style chosen in Settings: "Am7" (C D E) or "La menor 7" (Do Re Mi).
+juce::String liveChordName (int rootPc, int bassPc, int quality)
+{
+    const bool es = chordNameStyle() == 1;
+    static const char* enNames[12] { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+    static const char* esNames[12] { "Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si" };
+    static const char* enSuf[numLiveQualities] { "", "m", "dim", "aug", "sus4", "sus2", "maj7", "m7", "7", "m7b5",
+                                                  "dim7", "maj9", "9", "m9", "add9", "madd9", "6", "m6" };
+    static const char* esSuf[numLiveQualities] { " mayor", " menor", " disminuido", " aumentado", " sus4", " sus2",
+                                                  " mayor 7", " menor 7", " 7", " menor 7b5", " disminuido 7", " mayor 9",
+                                                  " 9", " menor 9", " add9", " menor add9", " 6", " menor 6" };
+    const int q = juce::jlimit (0, numLiveQualities - 1, quality);
+    auto nameOf = [&] (int pc) { return juce::String (es ? esNames[(pc % 12 + 12) % 12] : enNames[(pc % 12 + 12) % 12]); };
+    auto name = nameOf (rootPc) + (es ? esSuf[q] : enSuf[q]);
+    if (bassPc >= 0 && (bassPc % 12 + 12) % 12 != (rootPc % 12 + 12) % 12)
+        name += (es ? " / " : "/") + nameOf (bassPc);   // slash chord: the lowest played note is the bass
+    return name;
 }
 
 // ---------------------------------------------------------------- Landscape
@@ -1283,7 +1306,9 @@ void Landscape::paintOverlay (juce::Graphics& g, juce::Rectangle<float> b)
     auto r = b.reduced (16, 12);
     g.setColour (juce::Colours::white.withAlpha (0.92f));
     g.setFont (techFont (24.0f));
-    g.drawText (chordName (f.rootPc, f.scale, f.degree, f.harmony), r.removeFromTop (30), juce::Justification::topLeft);
+    g.drawText (f.liveChord ? liveChordName (f.liveRoot, f.liveBass, f.liveQuality) + "  -  " + L ("EN VIVO", "LIVE")
+                             : chordName (f.rootPc, f.scale, f.degree, f.harmony),
+                r.removeFromTop (30), juce::Justification::topLeft);
     g.setFont (font (12.5f, true));
     g.setColour (juce::Colours::white.withAlpha (0.65f));
     g.drawText (keyNames()[(int) f.rootPc % 12] + " " + scaleNames()[f.scale] + juce::String::fromUTF8 ("   ·   ") + L ("semilla ", "seed ") + juce::String (shownSeed),

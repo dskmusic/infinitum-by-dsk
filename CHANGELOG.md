@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-14
+
+### Added
+- Live Chord mode: hold a known chord on your MIDI keyboard (or the on-screen one) and the whole landscape follows it — pad, bass, drone, bells and melody play that chord and stay there until you play the next one. Major, minor, 7ths, maj7, m7, dim, aug, sus, 9ths and more are recognised (the lowest note is the slash bass), and the chord name shows on the landscape and in the Harmony panel.
+- Chord name style in Settings: international (C, D, E… "Am7") by default, or Latin ("La menor 7", "Do mayor 7").
+- Sticky on-screen keys (Session panel, always available): clicked keys stay held until clicked again, so chords can be built with the mouse.
+
 ## [1.1.0] - 2026-11-24
 
 ### Added
