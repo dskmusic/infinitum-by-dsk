@@ -37,6 +37,12 @@ public:
     float noteStars() const { return (float) props->getDoubleValue ("noteStars", 0.3); }
     void setNoteStars (float v) { props->setValue ("noteStars", v); props->saveIfNeeded(); }
     bool previewOnSelect() const { return props->getBoolValue ("preview", true); }
+    // Chord naming style: 0 = C, D, E... (default), 1 = Do, Re, Mi...
+    int chordNameStyle() const { return juce::jlimit (0, 1, props->getIntValue ("chordNameStyle", 0)); }
+    void setChordNameStyle (int v) { props->setValue ("chordNameStyle", juce::jlimit (0, 1, v)); props->saveIfNeeded(); }
+    // On-screen keyboard sticky keys (click a key and it stays held; click again to release)
+    bool stickyKeysEnabled() const { return props->getBoolValue ("stickyKeys", false); }
+    void setStickyKeysEnabled (bool b) { props->setValue ("stickyKeys", b); props->saveIfNeeded(); }
     void setPreviewOnSelect (bool b) { props->setValue ("preview", b); props->saveIfNeeded(); }
     juce::PropertiesFile& file() { return *props; }
 
@@ -72,6 +78,7 @@ struct Context
     std::function<void (int paramIndex)> startMidiLearn;
     std::function<void()> refreshAll;               // repaint/sync everything after big changes
     std::function<void (const juce::String&)> toast;
+    std::function<void (bool)> setStickyKeys;   // editor's on-screen keyboard (sticky keys on/off)
     std::function<void()> languageChanged;          // rebuild the whole UI in the new language
 };
 

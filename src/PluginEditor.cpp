@@ -23,9 +23,11 @@ InfinitumEditor::InfinitumEditor (InfinitumProcessor& p)
     gx::uiEnglish() = settings.messageLanguage() == "en"; // before any page builds its labels
     gx::ui::noteStarIntensity() = settings.noteStars();
     gx::ui::showFps() = settings.fps();
+    gx::ui::chordNameStyle() = settings.chordNameStyle();
     setLookAndFeel (&lnf);
     juce::LookAndFeel::setDefaultLookAndFeel (&lnf);
     ctx.toast = [this] (const juce::String& m) { toast (m); };
+    ctx.setStickyKeys = [this] (bool on) { keyboard.setSticky (on); };
     ctx.refreshAll = [this] { refreshAll(); };
     ctx.startMidiLearn = [this] (int param)
     {
@@ -41,6 +43,7 @@ InfinitumEditor::InfinitumEditor (InfinitumProcessor& p)
     buildUi();
     keyboard.setColour (juce::MidiKeyboardComponent::keyDownOverlayColourId, gx::ui::col::accent.withAlpha (0.8f));
     keyboard.setColour (juce::MidiKeyboardComponent::mouseOverKeyOverlayColourId, gx::ui::col::accent.withAlpha (0.3f));
+    keyboard.setSticky (settings.stickyKeysEnabled());
     keyboard.setLowestVisibleKey (24);
     keyboard.setKeyWidth (18.0f);
     toastLabel.setColour (juce::Label::backgroundColourId, gx::ui::col::bgDeep.withAlpha (0.92f));

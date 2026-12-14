@@ -28,6 +28,9 @@ struct Telemetry
     std::array<std::atomic<float>, kNumLayers> presence {}, energy {};
     std::array<std::atomic<int>, kChordVoices> chordNotes {};
     std::atomic<int> rootPc { 9 }, chordDegree { 0 }, bellCount { 0 }, lastBellNote { 72 };
+    // live chord recognition (Live Chord mode): last chord the player held, latched until the next one
+    std::atomic<bool> liveActive { false };
+    std::atomic<int> liveRootPc { -1 }, liveBassPc { -1 }, liveQuality { 0 }, liveScale { 1 };
     std::atomic<float> runGain { 0 }, evoTime { 0 }, musTime { 0 }, sessionElapsed { 0 }, lastBellPan { 0 }, energyAll { 0 };
     std::atomic<bool> running { false }, timerExpired { false };
 };
@@ -82,6 +85,8 @@ private:
     void control();                                // once per absolute kCtrl tick
     void renderChunk (float* L, float* R, int n);
     void handleMidi (const juce::MidiMessage& m);
+    bool recogniseHeldChords();          // held pitch-classes -> live chord (true = recognised)
+    int effScale() const;                // scale the generative layers walk (live chord's scale while live)
     void updateChord (bool force);
     int chordDegreeFor (int64_t slot) const;
     int nextDegree (int from, int64_t slot) const;
@@ -126,6 +131,11 @@ private:
 
     // harmony
     int keyOverride = -1, rootPc = 9, curDegree = -1, curRoot = -1, curScale = -1, curOct = -1;
+    // live chords: notes currently held (MIDI + on-screen keyboard arrive through the same path)
+    std::array<bool, 128> heldNotes {};
+    bool liveOn = false, liveParamWas = false;             // recognised chord latched / Live toggle edges
+    int liveRoot = -1, liveBass = -1, liveQualityV = 0, liveScaleV = 1, liveKeyHash = -1, curLiveHash = -1;
+    std::array<int, 5> liveTones {}; int liveToneCount = 0; // semitones from the live root, ascending
     float curHarm = -1.0f;
     int64_t chordSlot = -1, bellSlot = -1;
     std::array<int, kChordVoices> chordNotes {};

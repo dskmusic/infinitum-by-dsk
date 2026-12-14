@@ -16,7 +16,7 @@ namespace P
         evolution, density, light, space, freeze,
         tuning, midiMode, fadeIn, fadeOut, timer,
         width, warmth, lowCut, highCut, revDamp, dlyTime, dlyFb, dlyTone, dlyMix,
-        scene, noiseType, noiseLevel, noiseTone, syncChords, chordBars, sleepMode,
+        scene, noiseType, noiseLevel, noiseTone, syncChords, chordBars, sleepMode, liveChords,
         numGlobal
     };
     enum LayerField : int { lOn, lLevel, lPresence, lTone, lChar, numLayerFields };
@@ -28,6 +28,10 @@ namespace P
 
 enum ParamKind { pkFloat, pkInt, pkBool, pkChoice };
 enum MidiMode { mmOff, mmKey, mmPlay, mmKeyPlay };
+// Chord qualities recognised by Live Chord mode (played chords -> root + quality)
+enum LiveQuality { lqMaj, lqMin, lqDim, lqAug, lqSus4, lqSus2, lqMaj7, lqMin7, lqDom7, lqMin7b5,
+                     lqDim7, lqMaj9, lqDom9, lqMin9, lqAdd9, lqMinAdd9, lqMaj6, lqMin6, numLiveQualities };
+int liveQualityScale (int quality);   // scale index the generative layers walk while that chord is live
 enum Scene { scValley, scStarfield, scUnderwater, scNeon, scOcean, scAurora, numScenes };
 enum NoiseType { ntOff, ntPink, ntBrown, ntWhite, ntOcean, ntVinyl };
 

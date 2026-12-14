@@ -90,8 +90,16 @@ LandscapePage::LandscapePage (Context& c)
     auto& sync = harmony.add<ParamToggle> (c, P::syncChords, L ("SINCRO TEMPO", "TEMPO SYNC"));
     sync.setTooltip (L ("Cambia de acorde cada N compases del tempo de tu DAW (sin DAW: 120 BPM)", "Change chords every N bars of your DAW tempo (without a DAW: 120 BPM)"));
     auto& bars = harmony.add<ParamCombo> (c, P::chordBars);
+    auto& live = harmony.add<ParamToggle> (c, P::liveChords, L ("MODO ACORDE", "CHORD MODE"));
+    live.setTooltip (L ("Toca un acorde (3 o más notas a la vez, en tu teclado MIDI o en el de pantalla) y el paisaje lo sigue: al soltar, el acorde se queda sonando hasta el siguiente. Apágalo para volver a la progresión automática.",
+                        "Play a chord (3+ notes at once, MIDI keyboard or on-screen) and the landscape follows it: let go and the chord keeps sounding until the next one. Turn it off to return to the automatic progression."));
+    liveLabel = &harmony.add<juce::Label> (juce::String(), "-");
+    liveLabel->setFont (font (13.0f, true));
+    liveLabel->setColour (juce::Label::textColourId, col::accent3);
+    liveLabel->setJustificationType (juce::Justification::centredLeft);
+    liveLabel->setTooltip (L ("Último acorde reconocido", "Last recognised chord"));
     for (auto* k : { &oct, &harm, &chords }) k->setAccent (col::accent3);
-    harmony.layout = [&keyL, &scaleL, &key, &scale, &oct, &harm, &chords, &sync, &bars] (juce::Rectangle<int> r)
+    harmony.layout = [&keyL, &scaleL, &key, &scale, &oct, &harm, &chords, &sync, &bars, &live, this] (juce::Rectangle<int> r)
     {
         auto labels = r.removeFromTop (14);
         keyL.setBounds (labels.removeFromLeft (r.getWidth() * 2 / 5));
@@ -103,6 +111,9 @@ LandscapePage::LandscapePage (Context& c)
         auto srow = r.removeFromBottom (22);
         sync.setBounds (srow.removeFromLeft (srow.getWidth() / 2).withTrimmedLeft (4));
         bars.setBounds (srow.reduced (2, 0));
+        auto lrow = r.removeFromBottom (22);
+        live.setBounds (lrow.removeFromLeft (lrow.getWidth() / 2).withTrimmedLeft (4));
+        if (liveLabel != nullptr) liveLabel->setBounds (lrow.reduced (2, 0));
         rowKnobs ({ &oct, &harm, &chords }, r, 100);
     };
     addAndMakeVisible (harmony);
@@ -139,8 +150,18 @@ LandscapePage::LandscapePage (Context& c)
     auto& vol = session.add<ParamKnob> (c, P::master, L ("VOLUMEN", "VOLUME"));
     auto& sleep = session.add<ParamToggle> (c, P::sleepMode, L ("MODO DORMIR", "SLEEP MODE"));
     sleep.setTooltip (L ("Con el temporizador: el paisaje se oscurece, se calma y se apaga poco a poco hasta el silencio", "With the timer: the landscape darkens, calms down and slowly fades to silence"));
+    auto& sticky = session.add<juce::ToggleButton> (L ("TECLAS FIJAS", "STICKY KEYS"));
+    sticky.setToggleState (c.settings.stickyKeysEnabled(), juce::dontSendNotification);
+    sticky.setTooltip (L ("Teclado en pantalla: cada tecla que pulsas se queda pulsada hasta que la vuelves a pulsar. Así puedes construir acordes con el ratón. Funciona siempre, con o sin Modo Acorde.",
+                          "On-screen keyboard: each key you press stays held until you press it again. Build chords with the mouse. Works always, with or without Chord Mode."));
+    sticky.onClick = [&sticky, this]
+    {
+        const bool on = sticky.getToggleState();
+        ctx.settings.setStickyKeysEnabled (on);
+        if (ctx.setStickyKeys) ctx.setStickyKeys (on);
+    };
     for (auto* k : { &timer, &vol }) k->setAccent (col::accent2);
-    session.layout = [&tunL, &midiL, &tun, &midi, &timer, &vol, &sleep] (juce::Rectangle<int> r)
+    session.layout = [&tunL, &midiL, &tun, &midi, &timer, &vol, &sleep, &sticky] (juce::Rectangle<int> r)
     {
         auto labels = r.removeFromTop (14);
         tunL.setBounds (labels.removeFromLeft (r.getWidth() / 2));
@@ -149,7 +170,9 @@ LandscapePage::LandscapePage (Context& c)
         tun.setBounds (row.removeFromLeft (r.getWidth() / 2).withTrimmedRight (6));
         midi.setBounds (row);
         r.removeFromTop (4);
-        sleep.setBounds (r.removeFromBottom (22).withTrimmedLeft (4));
+        auto brow = r.removeFromBottom (22);
+        sleep.setBounds (brow.removeFromLeft (brow.getWidth() / 2).withTrimmedLeft (4));
+        sticky.setBounds (brow.withTrimmedLeft (4));
         rowKnobs ({ &timer, &vol }, r, 100);
     };
     addAndMakeVisible (session);
@@ -176,6 +199,12 @@ void LandscapePage::recallMemory (int slot)
 void LandscapePage::tick (const Frame& f)
 {
     Page::tick (f);
+    if (liveLabel != nullptr)
+    {
+        const juce::String txt = f.liveChord ? liveChordName (f.liveRoot, f.liveBass, f.liveQuality)
+                                             : (ctx.proc.getParam (P::liveChords) > 0.5f ? L ("toca un acorde...", "play a chord...") : "-");
+        if (txt != lastLiveText) { lastLiveText = txt; liveLabel->setText (txt, juce::dontSendNotification); }
+    }
     for (int m = 0; m < memButtons.size(); ++m)
         memButtons[m]->setColour (juce::TextButton::buttonColourId, ctx.proc.memories[(size_t) m].isVoid() ? col::panelHi : col::accent3.withAlpha (0.55f));
     if (morph.start >= 0)

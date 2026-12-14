@@ -21,8 +21,9 @@ mientras la armonía, la luz y el espacio evolucionan despacio durante minutos u
   Presencia (cuánto tiempo está presente), Tono y Carácter; una modulación lenta que nunca se repite decide cuándo aparece.
 - **Sonido rico:** drone Spectral Mutation, pad analógico PWM + sierra con chorus de ensemble y apertura del filtro de los 80, nubes
   granulares afinadas a octavas y quintas, shimmer, bajo que sigue el acorde, frases de campanas y una nueva reverb tipo hall con pre-delay.
-- **Armonía en movimiento:** 12 escalas, cualquier tonalidad, de quintas abiertas a acordes de 7ª y 9ª, progresiones reales (I-IV-V-vi, i-VI-III-VII de cine) con conducción de voces suave
-  o **sincronizados al tempo de tu DAW** (cada 1-16 compases).
+- **Armonía en movimiento:** 12 escalas, cualquier tonalidad, de quintas abiertas a acordes de 7ª y 9ª, progresiones reales (I-IV-V-vi, i-VI-III-VII de cine) con conducción de voces suave,
+  **sincronizados al tempo de tu DAW** (cada 1-16 compases) o en **Modo Acorde en vivo**: toca un acorde en tu teclado MIDI (o en el de pantalla)
+  y todo el paisaje lo sigue — La menor, Sol mayor, Sol 7 y más se reconocen y se nombran en pantalla (estilo C-D-E o Do-Re-Mi, a elegir en Ajustes).
 - **Cuatro macros grandes:** Evolución, Densidad, Luz (de noche a mediodía) y Espacio (de una sala a una catedral infinita), y **Congelar** sin chasquidos.
 - **Play / Stop** que también sigue a tu DAW. La evolución sale de una **semilla** y de la posición en la línea de tiempo: lo que exportas
   suena igual que lo que oíste, y la misma semilla siempre da el mismo viaje.
@@ -37,6 +38,7 @@ mientras la armonía, la luz y el espacio evolucionan despacio durante minutos u
   en su pista. Desactivada por defecto (una sola salida estéreo); se activa en Ajustes y se habilitan las salidas en tu DAW.
 - **Modo Dormir** y temporizador, afinación a **432 Hz**, **generador de ruido** (rosa, marrón, blanco, olas, vinilo).
 - **8 memorias rápidas** con fundido de 2 segundos, navegador de presets con etiquetas y favoritos, A/B, deshacer/rehacer, MIDI learn,
+  **teclas fijas opcionales** en el teclado en pantalla (pulsas una tecla y se queda pulsada, para armar acordes con el ratón)
   y cambios de preset sin chasquidos.
 - Ventana escalable y maximizable, interfaz en **inglés y español** (automática o manual) con una página de **Ayuda** clara y amena.
 
@@ -65,8 +67,9 @@ Todos los archivos y notas: [última versión](https://github.com/dskmusic/infin
 1. Carga **Infinitum** como instrumento y pulsa **Play** (en el plugin o en el transporte de tu DAW).
 2. Gira **Evolución**, **Densidad**, **Luz** y **Espacio**, elige un paisaje o pulsa **GENERAR** en la página Generador.
 3. Render largo para vídeos o meditación: página **Exportar** → duración → WAV, FLAC u OGG.
+4. Toca tus propios acordes: panel **Armonía** → *Modo Acorde* activado y mantén un acorde en tu teclado MIDI; con **Teclas Fijas** (panel Sesión) también puedes pulsar las teclas de la pantalla una a una.
 
-4. Pistas separadas por capa: **Ajustes** → *Una salida por capa* y habilita las salidas extra en tu DAW (FL Studio: wrapper del plugin → Outputs).
+5. Pistas separadas por capa: **Ajustes** → *Una salida por capa* y habilita las salidas extra en tu DAW (FL Studio: wrapper del plugin → Outputs).
 
 Los presets y ajustes se guardan en `Documentos/DSK Music/Infinitum/`.
 

@@ -298,6 +298,53 @@ static void testMidi()
     check (e.tele.rootPc.load() == 2, "MIDI note sets the key (D)");
 }
 
+static void testLiveChords()
+{
+    std::puts ("[live chords]");
+    const double sr = 48000;
+    gx::Engine e;
+    e.prepare (sr, 512);
+    gx::Preset p;
+    p.params[gx::P::liveChords] = 1.0f;
+    p.params[gx::P::key] = 0.0f;   // base key C: a live A-minor must override it
+    juce::AudioBuffer<float> b (2, 512);
+    gx::HostInfo hi;
+    hi.internalPlay = true;
+    auto run = [&] (juce::MidiBuffer m, int blocks)
+    {
+        for (int k = 0; k < blocks; ++k)
+        {
+            e.process (b.getWritePointer (0), b.getWritePointer (1), 512, m, p.params.data(), hi);
+            juce::MidiBuffer none;
+            m = none;
+        }
+    };
+    auto notes = [] (std::initializer_list<int> ns, bool on)
+    {
+        juce::MidiBuffer m;
+        int pos = 0;
+        for (int n : ns) { m.addEvent (on ? juce::MidiMessage::noteOn (1, n, 0.9f) : juce::MidiMessage::noteOff (1, n), pos); pos += 10; }
+        return m;
+    };
+    run (notes ({ 62 }, true), 10);   // a single note is not a chord
+    check (! e.tele.liveActive.load(), "one note does not trigger a live chord");
+    run (notes ({ 62 }, false), 2);
+    run (notes ({ 57, 60, 64 }, true), 10);   // A C E
+    check (e.tele.liveActive.load() && e.tele.liveRootPc.load() == 9 && e.tele.liveQuality.load() == gx::lqMin,
+           "A-C-E recognised as A minor over the C preset key");
+    std::set<int> pcs;
+    for (int i = 0; i < gx::kChordVoices; ++i) pcs.insert (e.tele.chordNotes[(size_t) i].load() % 12);
+    check (pcs == std::set<int> { 9, 0, 4 }, "pad plays exactly the recognised chord tones");
+    run (notes ({ 57, 60, 64 }, false), 2);
+    run (notes ({ 55, 59, 62, 65 }, true), 10);   // G B D F
+    check (e.tele.liveRootPc.load() == 7 && e.tele.liveQuality.load() == gx::lqDom7, "G-B-D-F recognised as G7");
+    run (notes ({ 55, 59, 62, 65 }, false), 10);  // hands off: latched
+    check (e.tele.liveActive.load() && e.tele.liveRootPc.load() == 7, "last chord stays latched after letting go");
+    p.params[gx::P::liveChords] = 0.0f;
+    run (notes ({}, true), 10);
+    check (! e.tele.liveActive.load() && e.tele.rootPc.load() == 0, "turning Live off hands harmony back to the panel key");
+}
+
 static void testExport()
 {
     std::puts ("[export]");
@@ -366,6 +413,7 @@ int runAll()
     testLiveChanges();
     testFeatures();
     testMidi();
+    testLiveChords();
     testExport();
     testStress();
     testCpu();

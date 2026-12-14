@@ -22,7 +22,9 @@ their own, while harmony, light and space evolve slowly for minutes and hours wi
 - **Rich sound:** Spectral Mutation drone, PWM + saw analog pad with ensemble chorus and an 80s filter bloom, granular clouds tuned to
   octaves and fifths, pitch-shifted shimmer, a chord-following sub bass, melodic bell phrases, and a new hall reverb with pre-delay.
 - **Harmony that moves:** 12 scales, any key, from open fifths to 7th and 9th chords, real chord progressions (I-IV-V-vi, cinematic i-VI-III-VII) with smooth voice-leading,
-  or **chords locked to your DAW tempo** (every 1-16 bars).
+  **chords locked to your DAW tempo** (every 1-16 bars), or **Live Chord mode**: play a chord on your MIDI keyboard (or the
+  on-screen one) and the whole landscape follows it — A minor, G major, G7 and more are recognised and named on screen
+  (C-D-E or Do-Re-Mi style, selectable in Settings).
 - **Four big macros:** Evolution, Density, Light (night to midday) and Space (room to endless cathedral), plus a click-free **Freeze**.
 - **Play / Stop** that also follows your DAW. Evolution comes from a **seed** and the timeline position: DAW bounces match playback,
   and the same seed always gives the same journey.
@@ -37,7 +39,7 @@ their own, while harmony, light and space evolve slowly for minutes and hours wi
   track. Off by default (single stereo output); turn it on in Settings and enable the outputs in your DAW.
 - **Sleep mode** and session timer, **432 Hz** tuning, **noise generator** (pink, brown, white, ocean waves, vinyl).
 - **8 quick memories** with smooth 2-second crossfades, preset browser with tags and favourites, A/B, undo/redo, MIDI learn,
-  and every preset change is click-free.
+  optional **sticky on-screen keys** (click a key and it stays held, to build chords with the mouse), and every preset change is click-free.
 - Resizable and maximisable, **English / Español** interface (automatic or manual) with a friendly built-in **Help** page.
 
 | | |
@@ -74,8 +76,9 @@ All files and release notes: [latest release](https://github.com/dskmusic/infini
 1. Load **Infinitum** as an instrument and press **Play** (in the plugin, or your DAW's transport).
 2. Turn **Evolution**, **Density**, **Light** and **Space**, pick a landscape, or press **GENERATE** on the Generator page.
 3. Long render for videos or meditation: **Export** page → duration → WAV, FLAC or OGG.
+4. Play your own chords: **Harmony** panel → *Chord Mode* on, then hold a chord on your MIDI keyboard; with **Sticky Keys** (Session panel) you can also click the on-screen keys one by one.
 
-4. Separate tracks per layer: **Settings** → *One output per layer*, then enable the extra outputs in your DAW (FL Studio: plugin wrapper → Outputs).
+5. Separate tracks per layer: **Settings** → *One output per layer*, then enable the extra outputs in your DAW (FL Studio: plugin wrapper → Outputs).
 
 Presets and settings are stored in `Documents/DSK Music/Infinitum/`.
 

@@ -61,6 +61,19 @@ const juce::StringArray& scaleNames()
                                        "Major Pentatonic", "Minor Pentatonic", "Suspended", "Hirajoshi", "Whole Tone" };
     return n;
 }
+int liveQualityScale (int q)
+{
+    switch (q)
+    {
+        case lqMaj: case lqMaj7: case lqMaj9: case lqMaj6: case lqAdd9: return 0;        // Major
+        case lqDom7: case lqDom9: return 5;                                              // Mixolydian
+        case lqMin: case lqMin7: case lqMin9: case lqMin6: case lqMinAdd9: case lqMin7b5: return 1; // Minor
+        case lqDim: case lqDim7: return 6;                                               // Harmonic Minor
+        case lqSus4: case lqSus2: return 9;                                              // Suspended
+        case lqAug: return 11;                                                           // Whole Tone
+        default: return 1;
+    }
+}
 const std::vector<int>& scaleSteps (int s)
 {
     static const std::vector<std::vector<int>> v {
@@ -116,6 +129,7 @@ std::vector<ParamDef> build()
     b.addBool (syncChords, "sync_chords", "Sync Chords to Tempo", false);
     b.addChoice (chordBars, "chord_bars", "Chord Length", { "1 bar", "2 bars", "4 bars", "8 bars", "16 bars" }, 2);
     b.addBool (sleepMode, "sleep_mode", "Sleep Mode", false);
+    b.addBool (liveChords, "live_chords", "Live Chord Mode", false);
     b.addChoice (midiMode, "midi_mode", "MIDI Mode", { "Off", "Set Key", "Play Notes", "Key + Play" }, 3);
     b.add (fadeIn, "fade_in", "Fade In", skewed (0.1f, 30, 4), 4, "s");
     b.add (fadeOut, "fade_out", "Fade Out", skewed (0.1f, 60, 4), 3, "s");
