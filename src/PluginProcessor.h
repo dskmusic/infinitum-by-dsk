@@ -26,10 +26,12 @@ public:
     bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 12.0; }
 
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return {}; }
+    // Factory presets exposed as host programs (so hosts / bridges can list and select them without opening the editor).
+    int getNumPrograms() override;
+    int getCurrentProgram() override { return juce::jmax (0, programIndex.load()); }
+    void setCurrentProgram (int) override;
+    const juce::String getProgramName (int) override;
+    void syncProgramFromMeta(); // called after any preset is applied (editor, state restore, host)
     void changeProgramName (int, const juce::String&) override {}
 
     void getStateInformation (juce::MemoryBlock&) override;
@@ -66,6 +68,14 @@ public:
     std::atomic<bool> multiOut { false };
 
 private:
+    std::atomic<int> programIndex { -1 }, pendingProgram { -1 };
+    void applyPendingProgram();
+    struct ProgApply : juce::AsyncUpdater
+    {
+        explicit ProgApply (InfinitumProcessor& o) : owner (o) {}
+        void handleAsyncUpdate() override { owner.applyPendingProgram(); }
+        InfinitumProcessor& owner;
+    } progApply { *this };
     void pushScope (const float* L, const float* R, int n);
 
     gx::Engine engine;
