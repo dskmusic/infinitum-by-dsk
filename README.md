@@ -5,6 +5,8 @@
 Free VST3 / AU / Standalone instrument by [DSK Music](https://www.dskmusic.com/infinitum/) for ambient, film scoring and meditation.
 **[Download](#download)** · [Product page](https://www.dskmusic.com/infinitum/) · [Latest release](https://github.com/dskmusic/infinitum-by-dsk/releases/latest)
 
+📱 **Also on Android:** [Infinitum for Android](https://github.com/dskmusic/infinitum-for-android), the same sound engine and landscapes on your phone.
+
 [![build](https://github.com/dskmusic/infinitum-by-dsk/actions/workflows/build.yml/badge.svg)](https://github.com/dskmusic/infinitum-by-dsk/actions/workflows/build.yml)
 [![release](https://img.shields.io/github/v/release/dskmusic/infinitum-by-dsk)](https://github.com/dskmusic/infinitum-by-dsk/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/dskmusic/infinitum-by-dsk/total)](https://github.com/dskmusic/infinitum-by-dsk/releases)
